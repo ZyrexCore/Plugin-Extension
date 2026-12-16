@@ -33,6 +33,17 @@ const SETTINGS_KEY='printlog-settings-v1';
 const defaultSettings={theme:'system',accent:'blue',font:'default',textSize:'normal',contrast:false,underline:false,motion:false,targets:false,focus:false};
 function readSettings(){try{return {...defaultSettings,...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')}}catch(e){return {...defaultSettings}}}
 let preferences=readSettings();
+const APP_VERSION='V.1.1.1';
+const VERSION_SEEN_KEY='printlog-seen-version';
+function showReleaseNotes(){
+  let seen='';
+  try{seen=localStorage.getItem(VERSION_SEEN_KEY)||''}catch(e){}
+  if(seen===APP_VERSION)return;
+  const modal=$('updateModal');
+  if(!modal)return;
+  openModal('updateModal');
+  try{localStorage.setItem(VERSION_SEEN_KEY,APP_VERSION)}catch(e){}
+}
 function applyPreferences(){
   const root=document.documentElement;
   root.dataset.theme=preferences.theme;root.dataset.accent=preferences.accent;root.dataset.font=preferences.font;root.dataset.textSize=preferences.textSize;
@@ -237,5 +248,5 @@ $('exportBtn').addEventListener('click',()=>{
   const blob=new Blob([JSON.stringify({app:'Printlog',version:2,exportedAt:new Date().toISOString(),...db},null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='printlog-backup-'+today()+'.json';a.click();URL.revokeObjectURL(url);toast('Backup downloaded');
 });
-applyPreferences();syncPreferenceControls();carryForward();render();
+applyPreferences();syncPreferenceControls();carryForward();render();showReleaseNotes();
 })();
