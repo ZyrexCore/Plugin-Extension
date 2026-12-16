@@ -33,7 +33,7 @@ const SETTINGS_KEY='printlog-settings-v1';
 const defaultSettings={theme:'system',accent:'blue',font:'default',textSize:'normal',contrast:false,underline:false,motion:false,targets:false,focus:false};
 function readSettings(){try{return {...defaultSettings,...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')}}catch(e){return {...defaultSettings}}}
 let preferences=readSettings();
-const APP_VERSION='V.1.1.1';
+const APP_VERSION='V.1.1.2';
 const VERSION_SEEN_KEY='printlog-seen-version';
 function showReleaseNotes(){
   let seen='';
@@ -50,7 +50,66 @@ function applyPreferences(){
   root.classList.toggle('high-contrast',!!preferences.contrast);root.classList.toggle('underline-links',!!preferences.underline);
   root.classList.toggle('reduce-motion',!!preferences.motion);root.classList.toggle('large-targets',!!preferences.targets);root.classList.toggle('focus-visible-always',!!preferences.focus);
 }
-function savePreferences(){localStorage.setItem(SETTINGS_KEY,JSON.stringify(preferences));applyPreferences();$('preferencesSaved').textContent='Saved just now';}
+function savePreferences(){localStorage.setItem(SETTINGS_KEY,JSON.stringify(preferences));applyPreferences();refreshDotFieldMotion();$('preferencesSaved').textContent='Saved just now';}
+
+let refreshDotFieldMotion=()=>{};
+function initDotField(){
+  const canvas=$('ambientField');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  if(!ctx)return;
+  let width=0,height=0,dpr=1,columns=0,rows=0,frame=0;
+  const spacing=32;
+  const pointer={x:-1000,y:-1000,active:false};
+  const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.contains('reduce-motion');
+  function resize(){
+    width=window.innerWidth;height=window.innerHeight;dpr=Math.min(window.devicePixelRatio||1,1.35);
+    canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+    canvas.style.width=width+'px';canvas.style.height=height+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    columns=Math.ceil(width/spacing)+1;rows=Math.ceil(height/spacing)+1;
+    draw();
+  }
+  function draw(){
+    ctx.clearRect(0,0,width,height);
+    for(let row=0;row<rows;row++){
+      for(let col=0;col<columns;col++){
+        const x=col*spacing+16,y=row*spacing+16;
+        const dx=x-pointer.x,dy=y-pointer.y;
+        const distance=Math.sqrt(dx*dx+dy*dy);
+        const influence=pointer.active&&!reduced()?Math.max(0,1-distance/132):0;
+        const strength=influence*influence;
+        const radius=1.05+strength*2.8;
+        const alpha=.19+strength*.58;
+        ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);
+        ctx.fillStyle='rgba(43, 91, 239,'+alpha.toFixed(3)+')';
+        ctx.fill();
+        if(strength>.08){
+          ctx.beginPath();ctx.arc(x,y,radius+2.5,0,Math.PI*2);
+          ctx.strokeStyle='rgba(21, 184, 166,'+(strength*.20).toFixed(3)+')';
+          ctx.lineWidth=.8;ctx.stroke();
+        }
+      }
+    }
+  }
+  function animate(){draw();frame=requestAnimationFrame(animate)}
+  refreshDotFieldMotion=()=>{
+    if(frame)cancelAnimationFrame(frame);
+    frame=0;
+    if(reduced())draw();else animate();
+  };
+  window.addEventListener('resize',resize,{passive:true});
+  window.addEventListener('pointermove',event=>{
+    if(event.pointerType==='touch')return;
+    pointer.x=event.clientX;pointer.y=event.clientY;pointer.active=true;
+    if(reduced())draw();
+  },{passive:true});
+  window.addEventListener('pointerleave',()=>{pointer.active=false;pointer.x=-1000;pointer.y=-1000;if(reduced())draw()},{passive:true});
+  const motionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
+  if(motionQuery.addEventListener)motionQuery.addEventListener('change',refreshDotFieldMotion);
+  resize();refreshDotFieldMotion();
+}
+
 function syncPreferenceControls(){
   const ids={settingTheme:'theme',settingAccent:'accent',settingFont:'font',settingTextSize:'textSize',settingContrast:'contrast',settingUnderline:'underline',settingMotion:'motion',settingTargets:'targets',settingFocus:'focus'};
   Object.entries(ids).forEach(([id,key])=>{const el=$(id);if(el)el.type==='checkbox'?el.checked=!!preferences[key]:el.value=preferences[key]});
@@ -248,5 +307,5 @@ $('exportBtn').addEventListener('click',()=>{
   const blob=new Blob([JSON.stringify({app:'Printlog',version:2,exportedAt:new Date().toISOString(),...db},null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='printlog-backup-'+today()+'.json';a.click();URL.revokeObjectURL(url);toast('Backup downloaded');
 });
-applyPreferences();syncPreferenceControls();carryForward();render();showReleaseNotes();
+applyPreferences();syncPreferenceControls();carryForward();render();initDotField();showReleaseNotes();
 })();
