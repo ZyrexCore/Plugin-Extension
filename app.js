@@ -30,10 +30,10 @@ function load(){
 }
 let db=load(),activeJobId=null,jobFilter='all',editingJobId=null,confirmAction=null,dashboardStatus='not_started';
 const SETTINGS_KEY='printlog-settings-v1';
-const defaultSettings={theme:'system',accent:'blue',font:'default',textSize:'normal',contrast:false,underline:false,motion:false,targets:false,focus:false};
-function readSettings(){try{return {...defaultSettings,...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')}}catch(e){return {...defaultSettings}}}
+const defaultSettings={theme:'system',accent:'coral',font:'default',textSize:'normal',contrast:false,underline:false,motion:false,targets:false,focus:false};
+function readSettings(){try{const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');const settings={...defaultSettings,...saved};if(settings.accent==='blue'||!['coral','teal','plum','green','amber','graphite'].includes(settings.accent))settings.accent='coral';return settings}catch(e){return {...defaultSettings}}}
 let preferences=readSettings();
-const APP_VERSION='V.1.1.2';
+const APP_VERSION='V.1.1.3';
 const VERSION_SEEN_KEY='printlog-seen-version';
 function showReleaseNotes(){
   let seen='';
@@ -82,11 +82,11 @@ function initDotField(){
         const radius=1.05+strength*2.8;
         const alpha=.19+strength*.58;
         ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);
-        ctx.fillStyle='rgba(43, 91, 239,'+alpha.toFixed(3)+')';
+        ctx.fillStyle='rgba(217, 79, 53,'+alpha.toFixed(3)+')';
         ctx.fill();
         if(strength>.08){
           ctx.beginPath();ctx.arc(x,y,radius+2.5,0,Math.PI*2);
-          ctx.strokeStyle='rgba(21, 184, 166,'+(strength*.20).toFixed(3)+')';
+          ctx.strokeStyle='rgba(20, 125, 120,'+(strength*.24).toFixed(3)+')';
           ctx.lineWidth=.8;ctx.stroke();
         }
       }
